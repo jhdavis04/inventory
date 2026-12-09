@@ -7,6 +7,7 @@ import { parseId, isDuplicate, isText, ownsChannel, ownsProduct } from '../lib/h
 const ProductMapping = db.orm.public.ProductMapping;
 export const mappingsByProduct = express.Router();
 
+// gets a product id through mapping
 mappingsByProduct.get('/api/products/:id/mappings', async (req, res) => {
     const { businessId } = currentUser(res);
     const productId = parseId(req.params.id);
@@ -18,7 +19,8 @@ mappingsByProduct.get('/api/products/:id/mappings', async (req, res) => {
 
 export const productMappings = express.Router();
 
-productMappings.post("/api/product-mappings", async (req, res) => {
+// creates a product mapping
+productMappings.post("/", async (req, res) => {
     const { businessId } = currentUser(res);
     const { salesChannelId, externalSkuOrProductId, productId } = req.body ?? {};
 
@@ -37,7 +39,8 @@ productMappings.post("/api/product-mappings", async (req, res) => {
     }
 });
 
-productMappings.delete('/api/product-mappings/:id', async (req, res) => {
+// deletes a product mapping using an id
+productMappings.delete('/:id', async (req, res) => {
     const { businessId } = currentUser(res);
     const id = parseId(req.params.id);
     if (!id) return res.status(400).json({ error: 'Invalid id' });

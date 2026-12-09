@@ -1,6 +1,7 @@
 import { db } from '../prisma/db';
 import { businessId } from './tenant';
 
+// parser for ids to prevent repetitive implementation
 export const parseId = (value: unknown) : number | null => {
     const n = Number(value);
     return Number.isInteger(n) && n > 0 ? n : null;
@@ -19,21 +20,25 @@ export function defined<T extends object>(obj: T): Partial<T> {
     return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as Partial<T>;
 };
 
+// parses id to see if business owns specific category
 export const ownsCategory = async(businessId: number, id: unknown) => {
     const n = parseId(id);
     return n !== null && (await db.orm.public.Category.where({ id: n, businessId}).first()) !== null;
 };
 
+// parses id to see if business owns specific product
 export const ownsProduct = async (businessId: number, id: unknown) => {
     const n = parseId(id);
     return n !== null && (await db.orm.public.Product.where({ id: n, businessId }).first()) !== null;
 };
 
+// parses id to see if business owns specific supply
 export const ownsSupply = async (businessId: number, id: unknown) => {
     const n = parseId(id);
     return n !== null && (await db.orm.public.Supply.where({ id: n, businessId }).first()) !== null;
 };
 
+// parses id to see if business owns specific channel
 export const ownsChannel = async (businessId: number, id: unknown) => {
     const n = parseId(id);
     return n !== null && (await db.orm.public.SalesChannel.where({ id: n, businessId }).first()) !== null;

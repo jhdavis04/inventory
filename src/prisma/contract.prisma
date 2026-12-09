@@ -1,9 +1,14 @@
 // use prisma-8
 
+
+// if there are areas with // ----
+// the inbetweens are things that I changed that I may need to come back to for whatever reason
+// or were later changes to satisfy some needs
 model Business {
     id          Int         @id @default(autoincrement())
     name        String
     createdAt   DateTime    @default(now()) @map("created_at")
+    timezone    String      @default("UTC")
 
     users           User[]
     categories      Category[]
@@ -12,6 +17,11 @@ model Business {
     salesChannels   SalesChannel[]
     externalOrders  ExternalOrder[]
 
+    // -----
+    plan String @default("free")
+    stockAdjustments StockAdjustment[]
+    syncLogs    SyncLog[]
+    // -----
     @@map("businesses")
 }
 
@@ -49,6 +59,10 @@ model SalesChannel {
     scopes                 String?
     needsReauth            Boolean    @default(false) @map("needs_reauth")
 
+    // ---
+    apiKeyHash        String?           @map("api_key_hash")
+    syncLogs          SyncLog[]
+    // ---
     // unique ensures exclusivity
     @@unique([type, externalShopId])
     @@map("sales_channel")
@@ -82,6 +96,13 @@ model Product {
     productMappings     ProductMapping[]
     batches             Batch[]
     billOfMaterials     BillOfMaterial[]
+
+    // ---
+    sku               String?
+    lowStockAt        Int               @default(0) @map("low_stock_at")
+    stockAdjustments  StockAdjustment[]
+    @@unique([businessId, sku])
+    // ---
 }
 
 model ExternalOrder {
@@ -201,14 +222,18 @@ model BatchSupplyUsage {
     @@map("batch_supply_usage")
 }
 
-model Webhooks {
+model WebhookEvent {
     id          String      @id
     source      String
     topic       String
     shopId      String      @map("shop_id")
     resourceUrl String?     @map("resource_url")
     status      String      @default("received")
-    receivedAt  String      @default(now()) @map("received_at")
+    receivedAt  DateTime      @default(now()) @map("received_at")
+
+    attempts        Int         @default(0)
+    nextAttemptAt   DateTime    @default(now()) @map("next_attempt_at")
+    lastError       String?     @map("last_error")
 
     @@map("webhook_events")
 }
@@ -236,4 +261,39 @@ model Expense {
     business Business @relation(fields: [businessId], references: [id])
 
     @@map("expenses")
+}
+
+// ---- new models ----
+model StockAdjustment {
+    id              Int       @id @default(autoincrement())
+    businessId      Int       @map("business_id")
+    productId       Int       @map("product_id")
+    quantityChange  Int       @map("quantity_change")
+    reason          String // this is for whatever reason a stock adjustment may be needed
+    note            String?
+    createdAt       DateTime  @default(now()) @map("created_at")
+
+    business Business @relation(fields: [businessId], references: [id])
+    product  Product  @relation(fields: [productId], references: [id])
+
+    @@map("stock_adjustments")
+}
+
+// A record of every "set this channel's stock to N" message (mocked for now).
+model SyncLog {
+    id              Int       @id @default(autoincrement())
+    businessId      Int       @map("business_id")
+    salesChannelId  Int       @map("sales_channel_id")
+    productId       Int?      @map("product_id")
+    sku             String?
+    quantity        Int
+    mode            String // this is for whether it is mocked or live data
+    status          String
+    detail          String?
+    createdAt       DateTime  @default(now()) @map("created_at")
+
+    business     Business     @relation(fields: [businessId], references: [id])
+    salesChannel SalesChannel @relation(fields: [salesChannelId], references: [id])
+
+    @@map("sync_log")
 }

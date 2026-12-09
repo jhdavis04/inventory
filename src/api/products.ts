@@ -9,13 +9,13 @@ const Product = db.orm.public.Product;
 const BillOfMaterial = db.orm.public.BillOfMaterial;
 
 // get list of all products
-router.get('/api/products', async (req, res) => {
+router.get('/', async (req, res) => {
     const { businessId } = currentUser(res);
     res.json(await Product.where({ businessId }).all());
 });
 
 // get products + category + bom
-router.get('/api/products/:id', async (req, res) => {
+router.get('/:id', async (req, res) => {
     const { businessId } = currentUser(res);
 
     const id = parseId(req.params.id);
@@ -27,7 +27,7 @@ router.get('/api/products/:id', async (req, res) => {
 });
 
 // creates a new product
-router.post('/api/products', async (req, res) => {
+router.post('/', async (req, res) => {
     const { businessId } = currentUser(res);
     const { name, description, price, cost, categoryId } = req.body ?? {};
     const product = await Product.create({
@@ -40,7 +40,7 @@ router.post('/api/products', async (req, res) => {
 });
 
 // updates a product fetched through an id
-router.patch('/api/products/:id', async (req, res) => {
+router.patch('/:id', async (req, res) => {
     const { businessId } = currentUser(res);
 
     const id = parseId(req.params.id);
@@ -53,7 +53,7 @@ router.patch('/api/products/:id', async (req, res) => {
 });
 
 // deletes a product through an id
-router.delete('/api/products/:id', async (req, res) => {
+router.delete('/:id', async (req, res) => {
     const { businessId } = currentUser(res);
 
     const id = parseId(req.params.id);

@@ -1,0 +1,22 @@
+Analytics will track
+- Business Revenue
+	- How much sold from products
+- Business Profit
+	- How much sold from products - how much products cost
+- Bill of Materials
+	- How much each material costs per unit
+	- How much each unit is in each product
+		- This gets how much each product costs to make
+- Data track
+	- Do daily for up to 7 or 14 days
+	- Do weekly
+	- Monthly
+	- 6 months
+	- Yearly
+- Data Presentation
+	- Graphs and charts to display comparison between weeks, months, years, etc.
+- Budgeting Calculator
+	- Average monthly expenses for business
+	- Track how much under or over the average
+- Track what are best selling items
+- Track what are least selling items

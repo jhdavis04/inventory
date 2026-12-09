@@ -10,7 +10,7 @@ const SalesChannel = db.orm.public.SalesChannel;
 const Product = db.orm.public.SalesChannel;
 
 // fetches orders for business
-router.get('/api/orders', async (req, res) => {
+router.get('/', async (req, res) => {
     const { businessId } = currentUser(res);
     const orders = await ExternalOrder.where({ businessId }).orderBy((o) => o.id.desc()).limit(50).all();
     const channels = await SalesChannel.where({ businessId }).select('id', 'type', 'displayName').all();
@@ -18,7 +18,7 @@ router.get('/api/orders', async (req, res) => {
 });
 
 // fetches specific orders by an id
-router.get('/api/orders/:id', async (req, res) => {
+router.get('/:id', async (req, res) => {
     const { businessId } = currentUser(res);
 
     const id = parseId(req.params.id);

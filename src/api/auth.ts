@@ -24,7 +24,7 @@ const emailOk = (e: string) => e.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.t
 const passwordOk = (p: unknown): p is string => typeof p === 'string' && p.length >= 8 && p.length <= 128
 
 // creation call taht allows for businesses to sign up for application
-router.post('/api/auth/signup', limiter, async (req, res) => {
+router.post('/signup', limiter, async (req, res) => {
     const { businessName, name, password } = req.body ?? {}
     const email = cleanEmail(req.body?.email);
 
@@ -54,23 +54,36 @@ router.post('/api/auth/signup', limiter, async (req, res) => {
 
 // call that allows users to login
 router.post('/login', limiter, async (req, res) => {
-    const email = cleanEmail(req.body?.email);
-    const password = req.body?.password;
+    console.log('LOGIN ROUTE START');
 
-    if (!email || typeof password !== 'string' || password.length > 128) {
-        res.status(400).json({ error: 'email and password are required' });
-        return;
+    try {
+        console.log('BODY', req.body);
+
+
+        const email = cleanEmail(req.body?.email);
+        const password = req.body?.password;
+
+        if (!email || typeof password !== 'string' || password.length > 128) {
+            res.status(400).json({ error: 'email and password are required' });
+            return;
+        }
+        console.log('about to query user');
+        const user = await User.where({ email }).first();
+        console.log('user found');
+        console.log('about to verify password');
+        const valid = await verifyPassword(password, user ? user.passwordHash : await getDummyHash());
+
+        if (!user || !valid) {
+            res.status(401).json({ error: 'Invalid email or password' });
+            return;
+        }
+        console.log('sending token');
+        res.json({ token: signToken(user.id), user: { id: user.id, email: user.email, name: user.name, role: user.role }, });
+    } catch(e) {
+        console.error('LOGIN ERROR', e);
+        res.status(500).json({ error: 'Login failed' });
     }
 
-    const user = await User.where({ email }).first();
-    const valid = await verifyPassword(password, user ? user.passwordHash : await getDummyHash());
-
-    if (!user || !valid) {
-        res.status(401).json({ error: 'Invalid email or password' });
-        return;
-    }
-
-    res.json({ token: signToken(user.id), user: { id: user.id, email: user.email, name: user.name, role: user.role }, });
 });
 
 // call that checks to see if there is an account with the information given by the user

@@ -17,7 +17,6 @@
     "outDir": "dist",
     
   },
-  "include": [
-    "**/*.ts"
-  ]
+  "include": ["src", "scripts", "tests"],
+  "exclude": ["node_modules", "web", "dist"]
 }

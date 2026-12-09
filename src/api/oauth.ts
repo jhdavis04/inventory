@@ -8,6 +8,11 @@ import { tokenFields } from '../lib/channelTokens';
 import type { TokenSet } from '../lib/channelTokens';
 import { toMillis } from '../lib/time'
 import { etsyAuthorizeUrl, exchangeEtsyCode, getEtsyShopId } from '../lib/etsyHelpers';
+
+// -- mock imports
+import { etsyMock } from '../lib/etsyMode';
+import { ensureMockEtsyChannel } from '../mock/etsyMock';
+
 // import { exchangeShopifyCode, hasRequiredScopes, isValidShop, shopifyAuthorizeUrl, verifyShopifyCallback, } from '../lib/shopifyHelpers';
 
 const OauthState = db.orm.public.OauthState;
@@ -68,6 +73,13 @@ export const oauthStart = Router();
 
 oauthStart.post('/etsy', async (req, res) => {
   const { businessId } = currentUser(res);
+
+  if (etsyMock()) {
+    const channel = await ensureMockEtsyChannel(businessId);
+    res.json({ connected: true, mock: true, channelId: channel.id });
+    return;
+  }
+
   const state = randomText(24);
   const verifier = randomText(32); // 43 characters, which PKCE requires (43-128)
 
@@ -76,7 +88,7 @@ oauthStart.post('/etsy', async (req, res) => {
 });
 
 /* SHOPIFY OAUTH FOR LATER IMPLEMENTATION
-oauthStart.post('/shopify', async (req, res) => {
+oauthStart.post('/shopify', requireShopify, async (req, res) => {
   const { businessId } = currentUser(res);
   const shop = asText(req.body?.shop)?.trim().toLowerCase();
 
@@ -120,7 +132,7 @@ oauthCallbacks.get('/etsy/callback', async (req, res) => {
 });
 
 /* SHOPIFY IMPLEMENTATION FOR LATER
-oauthCallbacks.get('/shopify/callback', async (req, res) => {
+oauthCallbacks.get('/shopify/callback', requireShopify, async (req, res) => {
   const record = await takeState(req.query.state, 'shopify');
   if (!record) return backToApp(res, 'shopify', 'invalid_state');
 

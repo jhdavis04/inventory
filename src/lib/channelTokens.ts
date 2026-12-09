@@ -5,7 +5,7 @@ import { toMillis, toDbTime } from '../lib/time';
 export type TokenSet = {
 	accessToken: string;
 	refreshToken: string;
-	expiresIn: number;        // seconds until the access token expires
+	expiresIn: number; // seconds until the access token expires
 	refreshExpiresIn: number; // seconds until the refresh token expires
 	scope?: string;
 };

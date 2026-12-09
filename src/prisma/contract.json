@@ -52,6 +52,10 @@
       "model": "SalesChannel",
       "namespace": "public"
     },
+    "stock_adjustments": {
+      "model": "StockAdjustment",
+      "namespace": "public"
+    },
     "supplies": {
       "model": "Supply",
       "namespace": "public"
@@ -60,12 +64,16 @@
       "model": "SupplyLot",
       "namespace": "public"
     },
+    "sync_log": {
+      "model": "SyncLog",
+      "namespace": "public"
+    },
     "users": {
       "model": "User",
       "namespace": "public"
     },
     "webhook_events": {
-      "model": "Webhooks",
+      "model": "WebhookEvent",
       "namespace": "public"
     }
   },
@@ -380,6 +388,20 @@
                   "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
+              },
+              "plan": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "timezone": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
               }
             },
             "relations": {
@@ -443,6 +465,21 @@
                   "namespace": "public"
                 }
               },
+              "stockAdjustments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "businessId"
+                  ]
+                },
+                "to": {
+                  "model": "StockAdjustment",
+                  "namespace": "public"
+                }
+              },
               "supplies": {
                 "cardinality": "1:N",
                 "on": {
@@ -455,6 +492,21 @@
                 },
                 "to": {
                   "model": "Supply",
+                  "namespace": "public"
+                }
+              },
+              "syncLogs": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "businessId"
+                  ]
+                },
+                "to": {
+                  "model": "SyncLog",
                   "namespace": "public"
                 }
               },
@@ -484,6 +536,12 @@
                 },
                 "name": {
                   "column": "name"
+                },
+                "plan": {
+                  "column": "plan"
+                },
+                "timezone": {
+                  "column": "timezone"
                 }
               },
               "namespaceId": "public",
@@ -1070,6 +1128,13 @@
                   "kind": "scalar"
                 }
               },
+              "lowStockAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "name": {
                 "nullable": false,
                 "type": {
@@ -1086,6 +1151,13 @@
                     "precision": 10,
                     "scale": 2
                   }
+                }
+              },
+              "sku": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
                 }
               }
             },
@@ -1181,6 +1253,21 @@
                   "model": "ProductMapping",
                   "namespace": "public"
                 }
+              },
+              "stockAdjustments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "productId"
+                  ]
+                },
+                "to": {
+                  "model": "StockAdjustment",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -1203,11 +1290,17 @@
                 "id": {
                   "column": "id"
                 },
+                "lowStockAt": {
+                  "column": "low_stock_at"
+                },
                 "name": {
                   "column": "name"
                 },
                 "price": {
                   "column": "price"
+                },
+                "sku": {
+                  "column": "sku"
                 }
               },
               "namespaceId": "public",
@@ -1311,6 +1404,13 @@
           "SalesChannel": {
             "fields": {
               "accessToken": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "apiKeyHash": {
                 "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
@@ -1460,12 +1560,30 @@
                   "model": "ProductMapping",
                   "namespace": "public"
                 }
+              },
+              "syncLogs": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "salesChannelId"
+                  ]
+                },
+                "to": {
+                  "model": "SyncLog",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
               "fields": {
                 "accessToken": {
                   "column": "access_token"
+                },
+                "apiKeyHash": {
+                  "column": "api_key_hash"
                 },
                 "businessId": {
                   "column": "business_id"
@@ -1506,6 +1624,123 @@
               },
               "namespaceId": "public",
               "table": "sales_channel"
+            }
+          },
+          "StockAdjustment": {
+            "fields": {
+              "businessId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "note": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "productId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "quantityChange": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "reason": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "business": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "businessId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Business",
+                  "namespace": "public"
+                }
+              },
+              "product": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "productId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Product",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "businessId": {
+                  "column": "business_id"
+                },
+                "createdAt": {
+                  "column": "created_at"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "note": {
+                  "column": "note"
+                },
+                "productId": {
+                  "column": "product_id"
+                },
+                "quantityChange": {
+                  "column": "quantity_change"
+                },
+                "reason": {
+                  "column": "reason"
+                }
+              },
+              "namespaceId": "public",
+              "table": "stock_adjustments"
             }
           },
           "Supply": {
@@ -1734,6 +1969,153 @@
               "table": "supply_lots"
             }
           },
+          "SyncLog": {
+            "fields": {
+              "businessId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "detail": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "mode": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "productId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "quantity": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "salesChannelId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "sku": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "business": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "businessId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Business",
+                  "namespace": "public"
+                }
+              },
+              "salesChannel": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "salesChannelId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "SalesChannel",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "businessId": {
+                  "column": "business_id"
+                },
+                "createdAt": {
+                  "column": "created_at"
+                },
+                "detail": {
+                  "column": "detail"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "mode": {
+                  "column": "mode"
+                },
+                "productId": {
+                  "column": "product_id"
+                },
+                "quantity": {
+                  "column": "quantity"
+                },
+                "salesChannelId": {
+                  "column": "sales_channel_id"
+                },
+                "sku": {
+                  "column": "sku"
+                },
+                "status": {
+                  "column": "status"
+                }
+              },
+              "namespaceId": "public",
+              "table": "sync_log"
+            }
+          },
           "User": {
             "fields": {
               "businessId": {
@@ -1835,8 +2217,15 @@
               "table": "users"
             }
           },
-          "Webhooks": {
+          "WebhookEvent": {
             "fields": {
+              "attempts": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -1844,11 +2233,31 @@
                   "kind": "scalar"
                 }
               },
-              "receivedAt": {
-                "nullable": false,
+              "lastError": {
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
+                }
+              },
+              "nextAttemptAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "receivedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
                 }
               },
               "resourceUrl": {
@@ -1890,8 +2299,17 @@
             "relations": {},
             "storage": {
               "fields": {
+                "attempts": {
+                  "column": "attempts"
+                },
                 "id": {
                   "column": "id"
+                },
+                "lastError": {
+                  "column": "last_error"
+                },
+                "nextAttemptAt": {
+                  "column": "next_attempt_at"
                 },
                 "receivedAt": {
                   "column": "received_at"
@@ -1972,6 +2390,15 @@
                   },
                   "nullable": false
                 },
+                "low_stock_at": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
                 "name": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -1985,6 +2412,11 @@
                     "precision": 10,
                     "scale": 2
                   }
+                },
+                "sku": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 }
               },
               "foreignKeys": [
@@ -2050,7 +2482,14 @@
                   "id"
                 ]
               },
-              "uniques": []
+              "uniques": [
+                {
+                  "columns": [
+                    "business_id",
+                    "sku"
+                  ]
+                }
+              ]
             },
             "batch_supply_usage": {
               "columns": {
@@ -2346,6 +2785,24 @@
                 "name": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
+                  "nullable": false
+                },
+                "plan": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "free"
+                  },
+                  "nullable": false
+                },
+                "timezone": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "UTC"
+                  },
                   "nullable": false
                 }
               },
@@ -2932,6 +3389,11 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "api_key_hash": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "business_id": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -3061,6 +3523,120 @@
                   ]
                 }
               ]
+            },
+            "stock_adjustments": {
+              "columns": {
+                "business_id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "note": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "product_id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "quantity_change": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "reason": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "stock_adjustments_business_id_idx_23036de8"
+                  },
+                  "source": {
+                    "columns": [
+                      "business_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "stock_adjustments"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "businesses"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "stock_adjustments_product_id_idx_22a2b7d2"
+                  },
+                  "source": {
+                    "columns": [
+                      "product_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "stock_adjustments"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Product"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "business_id"
+                  ],
+                  "name": "stock_adjustments_business_id_idx_23036de8",
+                  "prefix": "stock_adjustments_business_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "product_id"
+                  ],
+                  "name": "stock_adjustments_product_id_idx_22a2b7d2",
+                  "prefix": "stock_adjustments_product_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
             },
             "supplies": {
               "columns": {
@@ -3226,6 +3802,135 @@
               },
               "uniques": []
             },
+            "sync_log": {
+              "columns": {
+                "business_id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "detail": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "mode": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "product_id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "quantity": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "sales_channel_id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "sku": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "sync_log_business_id_idx_23036de8"
+                  },
+                  "source": {
+                    "columns": [
+                      "business_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "sync_log"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "businesses"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "sync_log_sales_channel_id_idx_23b3e2d5"
+                  },
+                  "source": {
+                    "columns": [
+                      "sales_channel_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "sync_log"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "sales_channel"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "business_id"
+                  ],
+                  "name": "sync_log_business_id_idx_23036de8",
+                  "prefix": "sync_log_business_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "sales_channel_id"
+                  ],
+                  "name": "sync_log_sales_channel_id_idx_23b3e2d5",
+                  "prefix": "sync_log_sales_channel_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "users": {
               "columns": {
                 "business_id": {
@@ -3325,19 +4030,48 @@
             },
             "webhook_events": {
               "columns": {
+                "attempts": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
                 "id": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
                 },
-                "received_at": {
+                "last_error": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
+                  "nullable": true
+                },
+                "next_attempt_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
                   "default": {
                     "expression": "now()",
                     "kind": "function"
                   },
-                  "nullable": false
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "received_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
                 },
                 "resource_url": {
                   "codecId": "pg/text@1",
@@ -3384,7 +4118,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "2ddcf075bec05c5c58644ec3c57b1a56842285e6d10fbf87909b9b5babd0985a"
+    "storageHash": "60f1a7c8dae89b202eb3d9beff00715962fa7dc32adb05bd7597899ea33be47f"
   },
   "capabilities": {
     "postgres": {

@@ -8,20 +8,20 @@ const router = express.Router();
 const Category = db.orm.public.Category;
 
 // return all categories
-router.get('/api/categories', async (req, res) => {
+router.get('/', async (req, res) => {
     const { businessId } = currentUser(res);
     res.json(await Category.where({ businessId }).all());
 });
 
 // create new category
-router.post('/api/categories', async (req, res) => {
+router.post('/', async (req, res) => {
     const { businessId } = currentUser(res);
     const { name } = req.body ?? {};
     res.status(201).json(await Category.create({ name, businessId}));
 });
 
 // update category
-router.patch('/api/categories:id', async (req, res) => {
+router.patch('/:id', async (req, res) => {
     const { businessId } = currentUser(res);
 
     const id = parseId(req.params.id);
@@ -33,7 +33,7 @@ router.patch('/api/categories:id', async (req, res) => {
 });
 
 // delete category
-router.delete('/api/catergories/:id', async (req, res) => {
+router.delete('/:id', async (req, res) => {
     const { businessId } = currentUser(res);
     
     const id = parseId(req.params.id);

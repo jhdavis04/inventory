@@ -8,18 +8,21 @@ const router = express.Router();
 const Supply = db.orm.public.Supply;
 const SupplyLot = db.orm.public.SupplyLot;
 
-router.get('/api/supplies', async (req, res) => {
+// gets the supplies
+router.get('/', async (req, res) => {
     const { businessId } = currentUser(res);
     res.json(await Supply.where({ businessId }).all());
 }); 
 
-router.post('/api/supplies', async (req, res) => {
+// creates a new supply
+router.post('/', async (req, res) => {
     const { name } = req.body ?? {};
     const { businessId } = currentUser(res);
     res.status(201).json(await Supply.create({ name, businessId }));
 });
 
-router.get('/api/supplies/:id', async (req, res) => {
+// gets supply for specific id
+router.get('/:id', async (req, res) => {
     const { businessId } = currentUser(res);
 
     const id = parseId(req.params.id);
@@ -29,7 +32,8 @@ router.get('/api/supplies/:id', async (req, res) => {
     res.json(supply);
 });
 
-router.delete('/api/supplies/:id', async (req, res) => {
+// deletes supply based on id
+router.delete('/:id', async (req, res) => {
     const { businessId } = currentUser(res);
 
     const id = parseId(req.params.id);
@@ -39,14 +43,16 @@ router.delete('/api/supplies/:id', async (req, res) => {
     res.status(204).send();
 });
 
-router.get('/api/supplies/:id/lots', async (req, res) => {
+// gets the corresponding lot to id
+router.get('/:id/lots', async (req, res) => {
     const id = parseId(req.params.id);
     if (!id) return res.status(400).json({ error: 'Invalid id' });
 
     res.json(await SupplyLot.where({ supplyId: id }).all());
 });
 
-router.post('/api/supplies/:id/lots', async (req, res) => {
+// creates a lot to its coressponding supplyId
+router.post('/:id/lots', async (req, res) => {
     const { businessId } = currentUser(res);
     
     const id = parseId(req.params.id);

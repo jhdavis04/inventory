@@ -8,7 +8,7 @@ const router = express.Router();
 const BillOfMaterial = db.orm.public.BillOfMaterial;
 
 // returns the bill of materials for a specific product
-router.get('/api/products/:id/bom', async(req, res) => {
+router.get('/:id/bom', async(req, res) => {
     const { businessId } = currentUser(res);
     const productId = parseId(req.params.id);
     
@@ -19,7 +19,7 @@ router.get('/api/products/:id/bom', async(req, res) => {
 });
 
 // creates bill of material for a specific product
-router.post('/api/products/:id/bom', async(req, res) => {
+router.post('/:id/bom', async(req, res) => {
     const { businessId } = currentUser(res);
     const productId = parseId(req.params.id);
     if (!productId) return res.status(400).json({ error: 'Invalid id'});
@@ -48,7 +48,7 @@ router.post('/api/products/:id/bom', async(req, res) => {
 });
 
 // deletes a supply id from bill of materials for a product
-router.delete('/api/products/:id/bom/:supplyId', async (req, res) => {
+router.delete('/:id/bom/:supplyId', async (req, res) => {
     const { businessId } = currentUser(res);
     const productId = parseId(req.params.id);
     const supplyId = parseId(req.params.supplyId);

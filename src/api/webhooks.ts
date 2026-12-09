@@ -3,21 +3,17 @@ import type { Request } from "express";
 import { db } from "../prisma/db";
 import { isDuplicate } from "../lib/helperFunctions";
 import { verifyEtsy, verifyShopify } from "../lib/signatures";
-import { calculateProductCost } from "../lib/cost";
+// import { calculateProductCost } from "../lib/cost";
+// import { costSnapshot } from "../lib/orders";
+import { processEtsyEvents } from "../jobs/etsyOrders";
 
 const router = express.Router();
 
-// sigs needs exact bytes, read bodies raw here
+// signaturess needs exact bytes, read bodies raw here
 router.use(express.raw({ type: '*/*', limit: '1mb' }));
 const rawBodyOf = (req: Request): Buffer | null => (Buffer.isBuffer(req.body) ? req.body : null);
 
-
-async function costSnapshot(businessId: number, productId: number): Promise<number | null> {
-	const result = await calculateProductCost(businessId, productId);
-	return result?.cost ?? null
-}
-
-router.post('/api/webhooks/etsy', async (req, res) => {
+router.post('/etsy', async (req, res) => {
 	const body = rawBodyOf(req);
 	const webhookId = req.get('webhook-id');
 	const valid = body !== null && verifyEtsy(body, { id: webhookId, timestamp: req.get('webhook-timestamp'), signature: req.get('webhook-signature') });
@@ -32,7 +28,7 @@ router.post('/api/webhooks/etsy', async (req, res) => {
 		shop_id?: string | number;
 	};
 	const shopId = String(event.shop_id ?? '');
-	const topic = String(event.event_type ?? '').toLowerCase;
+	const topic = String(event.event_type ?? '').toLowerCase();
 	
 	const channel = await db.orm.public.SalesChannel.where({ type: 'etsy', externalShopId: shopId }).first();
 	if (!channel) {
@@ -40,7 +36,21 @@ router.post('/api/webhooks/etsy', async (req, res) => {
 		return;
 	}
 
-	// try block with webhookevent create , id, source, topic, shopid, status
+	try {
+		await db.orm.public.WebhookEvent.create({
+			id: `etsy:${webhookId}`,
+			source: 'etsy',
+			topic,
+			shopId,
+			status: topic === 'order.paid' ? 'received' : 'ignored',
+			...(event.resource_url ? { resourceUrl: event.resource_url } : {}), 
+		});
+	} catch (e) {
+		if (!isDuplicate(e)) throw e;
+	}
+
+	res.sendStatus(200);
+	void processEtsyEvents().catch((e) => console.error('Etsy processor pass failed:', e))
 });
 
 export default router;

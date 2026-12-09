@@ -2,21 +2,22 @@ import express from 'express';
 
 import { db } from '../prisma/db'
 import { currentUser } from '../lib/tenant';
-import { defined, parseId, isText, isDuplicate, isInUse } from '../lib/helperFunctions'
-
+import { parseId, isText, isDuplicate, isInUse } from '../lib/helperFunctions'
+import { hashApiKey, newApiKey } from '../lib/apiKeys';
 const router = express.Router();
 const SalesChannel = db.orm.public.SalesChannel;
 
 const types = [ 'etsy', 'shopify', 'custon' ];
 
-router.get('/api/sales-channels', async (req, res) => {
+router.get('/', async (req, res) => {
     const { businessId } = currentUser(res);
-    const channels = await SalesChannel.where({ businessId }).select('id', 'type', 'displayName', 'externalShopId', 'lastSyncedAt')
+    const channels = await SalesChannel.where({ businessId }).select('id', 'type', 'displayName', 'externalShopId', 'lastSyncedAt', 'needsReauth')
         .all();
     res.json(channels);
 });
 
-router.post('api/sales-channels', async (req, res) => {
+// creates a sales channel
+router.post('/', async (req, res) => {
     const { businessId } = currentUser(res);
     const { type, displayName, externalShopId } = req.body ?? {};
     if (!types.includes(type) || !isText(displayName)) {
@@ -33,12 +34,15 @@ router.post('api/sales-channels', async (req, res) => {
         if (isDuplicate(e)) return res.status(409).json({ error: 'That shop is already connected' });
         throw e
     }*/
-    const channel = await SalesChannel.create({ type: 'custom', displayName, businessId });
-    res.status(201).json({ id: channel.id, type: channel.type, displayName: channel.displayName });
-
+    const apiKey = newApiKey();
+    const channel = await SalesChannel.create({
+    type: 'custom', displayName: displayName.trim(), businessId, apiKeyHash: hashApiKey(apiKey),
+  });
+  res.status(201).json({ id: channel.id, type: channel.type, displayName: channel.displayName, apiKey });
 });
 
-router.delete('/api/sales-channel/:id', async (req, res) => {
+// removes a specific sales channel
+router.delete('/:id', async (req, res) => {
     const { businessId } = currentUser(res);
     const id = parseId(req.params.id);
     if(!id) return res.status(400).json({ error: 'Invalid id '});
@@ -51,6 +55,24 @@ router.delete('/api/sales-channel/:id', async (req, res) => {
         if (isInUse(e)) return res.status(409).json({ error: 'Channel has orders or product mappings' });
         throw e;
     }
+});
+
+// POST /api/sales-channels/:id/rotate-key  (a lost key can't be recovered, only replaced)
+router.post('/:id/rotate-key', async (req, res) => {
+  const { businessId } = currentUser(res);
+  const id = parseId(req.params.id);
+  if (!id) {
+    res.status(400).json({ error: 'Invalid id' });
+    return;
+  }
+
+  const apiKey = newApiKey();
+  const rows = await SalesChannel.where({ id, businessId, type: 'custom' }).updateAll({ apiKeyHash: hashApiKey(apiKey) });
+  if (rows.length === 0) {
+    res.status(404).json({ error: 'Channel not found' });
+    return;
+  }
+  res.json({ apiKey });
 });
 
 export default router
