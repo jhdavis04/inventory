@@ -1,11 +1,3 @@
 node_modules/
 dist/
 .env
-
-# AI agent folders
-.agents/
-.claude/
-.cursor/
-.devin/
-AGENTS.md
-CLAUDE.md
